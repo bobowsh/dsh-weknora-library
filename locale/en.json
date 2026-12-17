@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "WeKnora Library",
+    "description": "A WorkBuddy Library-style page on top of the official dsh-weknora retrieval tools: recent visits, my library, team library, favorites, plus create knowledge base, upload, paste text, add link, folder management, preview, rename, move, delete and search.",
+    "detail": "docs/DETAIL.md"
+  }
+}

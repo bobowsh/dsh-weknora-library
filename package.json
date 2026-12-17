@@ -1,0 +1,58 @@
+{
+  "name": "dsh-weknora-library",
+  "version": "0.1.0",
+  "description": "WeKnora 资料库：在官方 dsh-weknora 检索工具之上，提供类 WorkBuddy 资料库的界面（最近访问、我的资料、团队资料、我的收藏、上传/新建/预览/重命名/移动/删除）与对应宿主路由。",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "lib",
+    "dist",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "LICENSE",
+    "THIRD-PARTY-NOTICES.md",
+    "icon.svg",
+    "README.md"
+  ],
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "cordis",
+    "knowledge-base",
+    "rag",
+    "weknora",
+    "library"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/smoke.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-input-trigger"
+      ]
+    }
+  },
+  "license": "MIT"
+}

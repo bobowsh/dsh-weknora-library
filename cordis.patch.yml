@@ -1,0 +1,20 @@
+# dsh-weknora-library bundle row.
+#
+# No address and no credential are committed here. Both come from the
+# environment of the process that starts dsh:
+#   WEKNORA_BASE_URL      e.g. https://your-deployment/api/v1
+#   WEKNORA_API_KEY       X-API-Key; needs retrieve (+ chat for ask, + ingest for writes)
+#   WEKNORA_TENANT_ID     only for platform-scoped keys
+#
+# Unset variables fall back to the plugin's own default
+# (http://localhost:8080/api/v1) with no authentication.
+- insert:
+    - id: weknora-library
+      name: 'dsh-weknora-library'
+      config:
+        baseUrl: !!js process.env.WEKNORA_BASE_URL ?? 'http://localhost:8080/api/v1'
+        apiKey: !!js process.env.WEKNORA_API_KEY
+        tenantId: !!js process.env.WEKNORA_TENANT_ID
+        knowledgeBaseIds: !!js (process.env.WEKNORA_KNOWLEDGE_BASE_IDS ?? '').split(',').filter(Boolean)
+        agentId: !!js process.env.WEKNORA_AGENT_ID
+        resourceUrls: !!js process.env.WEKNORA_RESOURCE_URLS || 'public'

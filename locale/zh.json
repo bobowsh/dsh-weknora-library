@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "WeKnora 资料库",
+    "description": "在官方 dsh-weknora 检索工具之上增加一个类似 WorkBuddy 资料库的页面：最近访问、我的资料、团队资料、我的收藏，支持新建知识库、上传文件、粘贴文字、添加链接、文件夹管理、预览、重命名、移动、删除与搜索。",
+    "detail": "docs/DETAIL.md"
+  }
+}
