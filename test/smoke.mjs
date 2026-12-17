@@ -10,9 +10,9 @@ import { resolveConfig } from '../dist/config.js'
 import { createLibraryHost, normalizeFolder, folderNodesOf, previewKindOf } from '../lib/host.js'
 import { startMockLibrary } from './mock-library.mjs'
 
-async function startHost(mock, statePath) {
+async function startHost(mock, statePath, options = {}) {
   const resolved = resolveConfig({ baseUrl: mock.url, apiKey: 'test-key', tenantId: '10000' })
-  const host = createLibraryHost(resolved, { statePath, cacheTtlMs: 0 })
+  const host = createLibraryHost(resolved, { statePath, cacheTtlMs: 0, ...options })
   const server = createServer((req, res) => { host.handle(req, res) })
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
   const { port } = server.address()
@@ -67,7 +67,8 @@ test('pure helpers: folder normalisation, folder tree, preview kind', () => {
   assert.equal(previewKindOf('image/png'), 'image')
   assert.equal(previewKindOf('application/pdf'), 'pdf')
   assert.equal(previewKindOf('application/octet-stream', 'notes.md'), 'text')
-  assert.equal(previewKindOf('application/vnd.openxmlformats-officedocument.wordprocessingml.document'), 'binary')
+  assert.equal(previewKindOf('application/vnd.openxmlformats-officedocument.wordprocessingml.document'), 'docx')
+  assert.equal(previewKindOf('application/octet-stream', 'report.docx'), 'docx')
 })
 
 test('host routes: overview, documents, search, preview and team documents', async () => {
@@ -313,6 +314,75 @@ test('client bundle loads and registers the sidebar entry and main panel', () =>
   const tree = main.component({})
   assert.ok(tree && Array.isArray(tree.args))
   assert.equal(tree.args[0], 'div')
+})
+
+test('host routes: Word (.docx) preview goes through the DSH officeKit converter', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'wkl-'))
+  const mock = await startMockLibrary({ apiKey: 'test-key', tenantId: '10000' })
+  mock.state.docs.push({
+    id: 'doc-docx', knowledge_base_id: 'kb-product', title: '合同.docx', file_name: '合同.docx',
+    file_type: 'docx', file_size: 4096, folder_path: '', parse_status: 'completed',
+    enable_status: 'enabled', description: '', source: '', channel: 'web', type: 'file',
+    created_at: '2026-01-13T00:00:00Z', updated_at: '2026-03-04T00:00:00Z', _body: 'DOCXBYTES',
+  })
+  const calls = []
+  const officeKit = {
+    async convert(request) {
+      calls.push(request)
+      return { pdf: new Uint8Array([0x25, 0x50, 0x44, 0x46]) }
+    },
+  }
+  const h = await startHost(mock, path.join(dir, 'state.json'), { officeKit: () => officeKit })
+  try {
+    const preview = await h.get('/preview?id=doc-docx')
+    assert.equal(preview.ok, true)
+    assert.equal(preview.kind, 'docx')
+    assert.equal(preview.pdfPreview, true)
+
+    const res = await fetch(`${h.base}/api/weknora-library/preview/pdf?id=doc-docx`)
+    assert.equal(res.status, 200)
+    assert.match(res.headers.get('content-type') ?? '', /application\/pdf/)
+    assert.equal(Buffer.from(await res.arrayBuffer())[0], 0x25)
+
+    assert.equal(calls.length, 1)
+    assert.equal(calls[0].extension, 'docx')
+    assert.equal(calls[0].priority, 'foreground')
+    const read = await calls[0].source.read(new AbortController().signal, 1024 * 1024)
+    assert.equal(Buffer.from(read.bytes).toString('utf8'), 'DOCXBYTES')
+    assert.equal(read.version, calls[0].source.version)
+
+    // A non-Word document is refused by the PDF route.
+    const notWord = await h.get('/preview/pdf?id=doc-1')
+    assert.equal(notWord.ok, false)
+  } finally {
+    await h.close()
+    await mock.close()
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('host routes: Word preview degrades when no officeKit is mounted', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'wkl-'))
+  const mock = await startMockLibrary({ apiKey: 'test-key', tenantId: '10000' })
+  mock.state.docs.push({
+    id: 'doc-docx', knowledge_base_id: 'kb-product', title: '合同.docx', file_name: '合同.docx',
+    file_type: 'docx', file_size: 4096, folder_path: '', parse_status: 'completed',
+    enable_status: 'enabled', description: '', source: '', channel: 'web', type: 'file',
+    created_at: '2026-01-13T00:00:00Z', updated_at: '2026-03-04T00:00:00Z', _body: 'DOCXBYTES',
+  })
+  const h = await startHost(mock, path.join(dir, 'state.json'))
+  try {
+    const preview = await h.get('/preview?id=doc-docx')
+    assert.equal(preview.kind, 'docx')
+    assert.equal(preview.pdfPreview, false)
+    const pdf = await h.get('/preview/pdf?id=doc-docx')
+    assert.equal(pdf.ok, false)
+    assert.match(pdf.error, /officeKit/)
+  } finally {
+    await h.close()
+    await mock.close()
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
 
 test('host routes: overview falls back to all-mine when /auth/me is unavailable', async () => {

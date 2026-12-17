@@ -53,5 +53,11 @@ export function apply(ctx, config) {
   for (const definition of createWriteTools(resolved, { enabled: ingestEnabled })) {
     ctx.tools.register(definition)
   }
-  registerLibraryRoutes(ctx, resolved, { cacheTtlMs })
+  // officeKit is the dsh-web-app host service that converts Office docs to PDF
+  // (LibreOffice). Read it lazily: a profile without it still loads the plugin
+  // and the Word preview just reports the converter is unavailable.
+  registerLibraryRoutes(ctx, resolved, {
+    cacheTtlMs,
+    officeKit: () => (typeof ctx.get === 'function' ? ctx.get('officeKit') : undefined),
+  })
 }

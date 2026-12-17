@@ -30,8 +30,9 @@
 | `GET /favorites` | 本地状态 | 已收藏文档 |
 | `GET /team-documents?limit=` | 团队知识库的文档 | 「与我共享」页签 |
 | `GET /search?q=&limit=` | `GET /knowledge/search?keyword=` | 跨库文档级搜索 |
-| `GET /preview?id=` | `GET /knowledge/:id/preview` | 文本类返回 `text`（上限 20 万字符），其它返回 `kind`（image / pdf / binary）；链接导入的文档没有原始文件（上游 500），返回「链接导入的文档没有可预览的原始文件」 |
+| `GET /preview?id=` | `GET /knowledge/:id/preview` | 文本类返回 `text`（上限 20 万字符），其它返回 `kind`（image / pdf / docx / binary）；链接导入的文档没有原始文件（上游 500），返回「链接导入的文档没有可预览的原始文件」 |
 | `GET /preview/raw?id=` | 同上 | 原始字节，供 `<img>` / `<iframe>` |
+| `GET /preview/pdf?id=` | `GET /knowledge/:id/preview` + DSH `officeKit.convert` | Word（.docx / .doc）用 DSH 自带的 officeKit（LibreOffice）转成 PDF 返回（`application/pdf`），供抽屉 iframe 预览；没有 officeKit 时返回 `{ok:false,error}` |
 | `GET /download?id=&name=` | `GET /knowledge/:id/download` | 作为附件下载 |
 | `POST /upload?kb=&name=&folder=` | `POST /knowledge-bases/:kb/knowledge/file` | 请求体为文件原始字节；文件夹通过 multipart 的 `fileName` 字段传递 |
 | `POST /kb` | `GET /models`、`POST /knowledge-bases` | 新建知识库 `{name, description, type}`；自动补 `embedding_model_id`（租户 `type=Embedding` 且 `is_default` 的模型，见下文） |
@@ -73,7 +74,7 @@
 - **检索 / 问答依赖部署侧模型后端**：`POST /knowledge-search`（混合检索）会调用部署配置的 rerank / embedding 模型，`/knowledge-chat` 会调用问答模型；这些后端不可达时检索会超时或 500，属于部署侧问题。`POST /knowledge-search` 在不传 `knowledge_base_ids` 时返回 400，所以官方 `weknora_search` 工具需要把 `WEKNORA_KNOWLEDGE_BASE_IDS` 配成可检索的知识库范围。
 - **问答型 / Wiki 型知识库只读**：页面不提供上传，文档列表按知识库类型提示；FAQ 与 Wiki 的专属管理仍在部署后台。
 - **目录没有独立创建接口**：`新建文件夹` 会打开上传窗口，把上传目标目录设为该路径；目录随文档路径自动出现。空目录不存在。
-- **预览类型**：文本类（`text/*`、JSON、XML、Markdown）显示解析文本；图片用 `<img>`、PDF 用 `<iframe>`；Office 等二进制类型只能下载。
+- **预览类型**：文本类（`text/*`、JSON、XML、Markdown）显示解析文本；图片用 `<img>`、PDF 用 `<iframe>`；Word（.docx / .doc）经 DSH 自带 officeKit（LibreOffice）转成 PDF 后用 `<iframe>` 预览（`/preview/pdf?id=`）；其余 Office 等二进制类型只能下载。
 - **在线文档 / 多人协作 / 分享 / 容量配额 / 连接器**：WeKnora 没有对应接口，未实现。
 - **访问时间与收藏是单机状态**：不跨设备同步，也不写回 WeKnora。
 - **「与我共享」** 是团队知识库（非本人创建且当前凭据可见）中的文档，不等同于 WeKnora 的共享授权模型。

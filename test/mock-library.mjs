@@ -394,7 +394,11 @@ export async function startMockLibrary(options = {}) {
         if (action === 'preview' && request.method === 'GET') {
           if (doc.type === 'url') { fail(500, 'Failed to retrieve file'); return }
           const isImage = doc.file_type === 'png'
-          const contentType = isImage ? 'image/png' : 'text/markdown; charset=utf-8'
+          const contentType = isImage
+            ? 'image/png'
+            : doc.file_type === 'docx'
+              ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+              : 'text/markdown; charset=utf-8'
           response.writeHead(200, { 'content-type': contentType, 'cache-control': 'no-store' })
           response.end(isImage ? Buffer.from([0x89, 0x50, 0x4e, 0x47]) : Buffer.from(String(doc._body ?? '')))
           return
