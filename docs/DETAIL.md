@@ -25,7 +25,7 @@
 | 方法与路径 | 上游接口 | 说明 |
 |---|---|---|
 | `GET /overview` | `GET /knowledge-bases`、`GET /auth/me` | 知识库列表（含 `mine`）、当前用户、后台地址 |
-| `GET /documents?kb=` | `GET /knowledge-bases/:id/knowledge` 分页（100/页，最多 10 页） | 文档列表 + 由 `folder_path` 推导的目录树（`direct` / `total`） |
+| `GET /documents?kb=` | `GET /knowledge-bases/:id/knowledge` 分页（100/页，最多 10 页） | 文档列表 + 由 `folder_path` 推导的目录树（`direct` / `total`）；每篇带 `parseStatus`（来自上游 `parse_status`） |
 | `GET /recent?limit=` | 本地状态 + 文档索引 | 有访问记录按访问时间；没有则按最近更新展示全部库的文档 |
 | `GET /favorites` | 本地状态 | 已收藏文档 |
 | `GET /team-documents?limit=` | 团队知识库的文档 | 「与我共享」页签 |

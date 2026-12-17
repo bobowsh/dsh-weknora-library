@@ -88,6 +88,8 @@ test('host routes: overview, documents, search, preview and team documents', asy
     assert.equal(docs.documents.length, 2)
     assert.deepEqual(docs.folders.map((f) => f.path), ['指南', '指南/进阶'])
     assert.equal(docs.documents[0].kbName, '产品文档')
+    // The list needs the parse status to show 解析中 / 已解析 / 解析失败.
+    assert.equal(docs.documents[0].parseStatus, 'completed')
 
     const team = await h.get('/team-documents')
     assert.equal(team.ok, true)
@@ -220,6 +222,8 @@ test('host routes: create/rename/delete knowledge base, pin, upload and document
 
     const reparsed = await post('/document/reparse', { id: docId, kbId })
     assert.equal(reparsed.ok, true)
+    const afterReparse = await h.get(`/documents?kb=${encodeURIComponent(kbId)}`)
+    assert.equal(afterReparse.documents.find((d) => d.id === docId).parseStatus, 'pending')
 
     const text = await post('/ingest/text', { kb: kbId, title: '手写笔记', content: '# 内容' })
     assert.equal(text.ok, true)
@@ -287,6 +291,17 @@ test('client bundle loads and registers the sidebar entry and main panel', () =>
   exports.apply(ctx)
   assert.equal(locales.length, 1)
   assert.equal(locales[0][0], 'weknora-library-view')
+  // Parse status labels cover every state the document list shows.
+  const internals = exports.__internals
+  assert.equal(internals.parseStatusLabel('completed'), '已解析')
+  assert.equal(internals.parseStatusLabel('processing'), '解析中')
+  assert.equal(internals.parseStatusLabel('parsing'), '解析中')
+  assert.equal(internals.parseStatusLabel('pending'), '解析中')
+  assert.equal(internals.parseStatusLabel('failed'), '解析失败')
+  assert.equal(internals.parseStatusLabel(''), '—')
+  assert.equal(internals.parseStatusKind('processing'), 'pending')
+  assert.equal(internals.isParsePending('processing'), true)
+  assert.equal(internals.isParsePending('completed'), false)
   const sidebar = registered.find((r) => r.options.name === 'sidebar.panellist')
   const main = registered.find((r) => r.options.name === 'main')
   assert.ok(sidebar)
